@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - AI Organic Traffic Engine</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-5xl mx-auto">
+    <header class="mb-8 flex flex-wrap justify-between items-center border-b border-slate-800 pb-6 gap-4">
+      <div>
+        <h1 class="text-3xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+          AI Organic Traffic Engine
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">Panel Privado · Publicación Automática cada 2h</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/" target="_blank" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg text-emerald-400 font-medium">
+          Ver Web Pública ↗
+        </a>
+        <span id="queueBadge" class="text-xs bg-emerald-950 border border-emerald-700 text-emerald-300 px-3 py-2 rounded-lg font-mono">
+          En cola: 0
+        </span>
+        <button id="runNowBtn" class="text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2 rounded-lg transition cursor-pointer">
+          Publicar 1 Ahora ⚡
+        </button>
+      </div>
+    </header>
+
+    <section class="bg-slate-900 border border-slate-800 p-6 rounded-2xl mb-10">
+      <h2 class="text-lg font-semibold mb-1">1. Investigar y Llenar Cola Automática (Keyword Research IA)</h2>
+      <p class="text-xs text-slate-400 mb-4">Genera 15 búsquedas de alta intención y envíalas a la cola de publicación automática.</p>
+      
+      <form id="researchForm" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tema Semilla</label>
+            <input type="text" id="seedTopic" required placeholder="Ej: mejores organizadores de ducha"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:border-emerald-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nicho / Categoría</label>
+            <input type="text" id="niche" required placeholder="Ej: Hogar y Organización"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:border-emerald-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">URL de Destino / Afiliado</label>
+            <input type="url" id="targetUrl" required placeholder="https://tu-enlace-de-afiliado.com"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:border-emerald-500 outline-none">
+          </div>
+        </div>
+        <button type="submit" id="researchBtn"
+          class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-lg transition cursor-pointer">
+          Generar 15 Palabras Clave y Enviar a Cola
+        </button>
+      </form>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-semibold mb-4">2. Páginas Publicadas (<span id="totalPages">0</span>)</h2>
+      <div id="pagesList" class="space-y-3"></div>
+    </section>
+  </div>
+
+  <script>
+    const researchForm = document.getElementById('researchForm');
+    const researchBtn = document.getElementById('researchBtn');
+    const runNowBtn = document.getElementById('runNowBtn');
+    const pagesList = document.getElementById('pagesList');
+    const queueBadge = document.getElementById('queueBadge');
+    const totalPages = document.getElementById('totalPages');
+
+    async function loadDashboard() {
+      const res = await fetch('/api/dashboard');
+      const data = await res.json();
+      
+      queueBadge.textContent = `En cola: ${data.pendingCount}`;
+      totalPages.textContent = data.pages.length;
+
+      pagesList.innerHTML = data.pages.map(p => `
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl flex justify-between items-center">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">${p.niche || 'General'}</span>
+            <h3 class="font-semibold text-slate-100">${p.title}</h3>
+            <p class="text-xs text-slate-400 mt-1">${p.meta_description}</p>
+          </div>
+          <a href="/p/${p.slug}" target="_blank"
+            class="bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-xs font-medium px-4 py-2 rounded-lg transition shrink-0 ml-4">
+            Abrir ↗
+          </a>
+        </div>
+      `).join('');
+    }
+
+    researchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      researchBtn.disabled = true;
+      researchBtn.textContent = 'Investigando palabras clave con IA...';
+
+      const payload = {
+        seedTopic: document.getElementById('seedTopic').value,
+        niche: document.getElementById('niche').value,
+        targetUrl: document.getElementById('targetUrl').value
+      };
+
+      const res = await fetch('/api/research-keywords', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        researchForm.reset();
+        await loadDashboard();
+      } else {
+        alert('Error al investigar palabras clave.');
+      }
+
+      researchBtn.disabled = false;
+      researchBtn.textContent = 'Generar 15 Palabras Clave y Enviar a Cola';
+    });
+
+    runNowBtn.addEventListener('click', async () => {
+      runNowBtn.disabled = true;
+      runNowBtn.textContent = 'Generando...';
+      const res = await fetch('/api/run-now', { method: 'POST' });
+      if (res.ok) {
+        await loadDashboard();
+      } else {
+        alert('No hay palabras clave pendientes en la cola.');
+      }
+      runNowBtn.disabled = false;
+      runNowBtn.textContent = 'Publicar 1 Ahora ⚡';
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
+
+
+public/admin.html
